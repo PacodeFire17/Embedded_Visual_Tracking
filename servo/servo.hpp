@@ -24,11 +24,20 @@ namespace tracking
         int maxStepUs; ///< Largest change allowed in a single command, µs (slew limit).
     };
 
+    /**
+     * @brief One pan or tilt axis: a hobby servo on a hardware PWM channel (50 Hz).
+     *
+     * Not copyable: it owns the PWM channel. All positions are pulse widths in µs.
+     */
     class ServoAxis
     {
     public:
-        /// Exports the PWM channel, sets 50 Hz, moves to centerUs and enables the output.
-        /// Throws std::runtime_error if sysfs cannot be written (run with sudo).
+        /**
+         * @brief Exports the PWM channel, sets 50 Hz, moves to centerUs and enables the output.
+         * @param cfg Calibration of the axis.
+         * @throws std::invalid_argument if the limits in @p cfg are inconsistent.
+         * @throws std::runtime_error if sysfs cannot be written (run with sudo).
+         */
         explicit ServoAxis(const ServoConfig &cfg);
         /// Disables the PWM output (the servo stops holding its position).
         ~ServoAxis();
@@ -39,18 +48,25 @@ namespace tracking
          * @brief Moves the axis by deltaUs in IMAGE direction: > 0 means "move the view
          *        towards +x (right)" for pan and "towards +y (down)" for tilt.
          *        invert, the slew limit and the min/max clamp are applied here.
+         * @param deltaUs Requested change of pulse width, µs (usually from tracking::pCorrection()).
+         * @throws std::runtime_error if the new duty cycle cannot be written.
          */
         void moveBy(float deltaUs);
 
-        /// Current pulse width, µs.
+        /// @return Current pulse width, µs.
         int positionUs() const { return us_; }
-        /// True if the axis sits on minUs or maxUs.
+        /// @return True if the axis sits on minUs or maxUs.
         bool atLimit() const { return us_ == cfg_.minUs || us_ == cfg_.maxUs; }
 
     private:
+        /**
+         * @brief Clamps @p us to [minUs, maxUs], writes it as duty cycle and stores it in us_.
+         * @param us Pulse width, µs.
+         * @throws std::runtime_error if sysfs cannot be written.
+         */
         void writeUs(int us);
 
-        ServoConfig cfg_;
+        ServoConfig cfg_; ///< Calibration of the axis.
         std::string dir_; ///< /sys/class/pwm/pwmchipN/pwmM
         int us_;          ///< Last pulse width written, µs.
     };

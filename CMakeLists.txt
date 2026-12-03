@@ -24,3 +24,17 @@ add_executable(rilevamento_imx500
 target_link_libraries(rilevamento_imx500 PRIVATE PkgConfig::LIBCAMERA)
 target_include_directories(rilevamento_imx500 PRIVATE ${CMAKE_SOURCE_DIR})
 target_compile_options(rilevamento_imx500 PRIVATE -Wall -Wextra)
+
+# Documentation: cmake --build build --target doc  ->  docs/html/index.html
+# Optional: without Doxygen the target is simply not created.
+find_package(Doxygen OPTIONAL_COMPONENTS dot)
+if(DOXYGEN_FOUND)
+    add_custom_target(doc
+        COMMAND Doxygen::doxygen ${CMAKE_SOURCE_DIR}/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Generating Doxygen documentation in docs/html"
+        VERBATIM
+    )
+else()
+    message(STATUS "Doxygen not found: 'doc' target not available")
+endif()

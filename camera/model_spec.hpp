@@ -36,7 +36,11 @@ namespace imx500
         {"nanodet", "imx500_network_nanodet_plus_416x416_pp.rpk", 416.0f, BoxFormat::NormalizedYX, false},
     };
 
-    /// Model with the given name, or nullptr if there is none.
+    /**
+     * @brief Looks up a model in MODELS by name.
+     * @param name Value of ModelSpec::name, e.g. "yolo11n".
+     * @return The model with the given name, or nullptr if there is none.
+     */
     constexpr const ModelSpec *findModel(std::string_view name)
     {
         for (const ModelSpec &m : MODELS)
@@ -52,7 +56,13 @@ namespace imx500
     /// Positions of the 10 unused ids ("-") in the 90-entry COCO label list used by SSD.
     inline constexpr int COCO90_GAPS[] = {11, 25, 28, 29, 44, 65, 67, 68, 70, 82};
 
-    /// Converts a 90-entry COCO index to the 80-entry one used by YOLO (-1 for an unused id).
+    /**
+     * @brief Converts a 90-entry COCO index to the 80-entry one used by YOLO.
+     *
+     * Every gap below @p cls90 shifts the index down by one, e.g. 12 (stop sign) -> 11.
+     * @param cls90 Class index in the 90-entry list (SSD, EfficientDet).
+     * @return Class index in the 80-entry list, or -1 for an unused id.
+     */
     constexpr int coco90To80(int cls90)
     {
         int shift = 0;

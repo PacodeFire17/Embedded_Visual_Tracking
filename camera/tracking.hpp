@@ -13,8 +13,13 @@
 
 namespace tracking
 {
-    /// COCO-80 classes that can be the target: 15 = cat, 16 = dog, 77 = teddy bear.
-    inline constexpr int TARGET_CLASSES[] = {15, 16, 77};
+    /**
+     * @brief COCO-80 classes that can be the target.
+     *
+     * Currently 0 = person (handy for testing). For animals use e.g. 15 = cat, 16 = dog,
+     * 77 = teddy bear.
+     */
+    inline constexpr int TARGET_CLASSES[] = {0};
 
     /// While locked, the target centre may move at most this much between two network results, px.
     constexpr float MAX_JUMP_PX = 150.0f;
@@ -22,7 +27,10 @@ namespace tracking
     /// Network results in a row without the target after which the lock is released.
     constexpr int LOST_RESULTS = 10;
 
-    /// True if cls is one of TARGET_CLASSES.
+    /**
+     * @param cls COCO-80 class index.
+     * @return True if @p cls is one of TARGET_CLASSES.
+     */
     constexpr bool isTargetClass(int cls)
     {
         for (int c : TARGET_CLASSES)
@@ -42,6 +50,10 @@ namespace tracking
      * - No lastTarget (not locked): the box with the highest score.
      * - lastTarget (locked): the box whose centre is nearest to lastTarget's centre,
      *   but only within MAX_JUMP_PX; a farther box is another object, so none is returned.
+     *
+     * @param dets       Detections of the current network result (from imx500::parseDetections()).
+     * @param lastTarget Target chosen at the previous result, empty if not locked.
+     * @return The chosen target, or an empty optional if no box qualifies.
      */
     inline std::optional<imx500::Detection> selectTarget(const std::vector<imx500::Detection> &dets,
                                                          const std::optional<imx500::Detection> &lastTarget)
@@ -83,6 +95,10 @@ namespace tracking
      *
      * Positive error (target right of / below the centre) gives a positive correction,
      * i.e. "move the view towards the target". ServoAxis applies invert and the limits.
+     *
+     * @param errPx Error of the target centre from the image centre on one axis, px.
+     * @param c     Gain and dead band of that axis.
+     * @return Correction to pass to ServoAxis::moveBy(), µs.
      */
     inline float pCorrection(float errPx, const PConfig &c)
     {

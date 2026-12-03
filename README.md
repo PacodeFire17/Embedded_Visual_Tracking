@@ -8,3 +8,13 @@ Requires CMake, pkg-config and libcamera (on Raspberry Pi OS: `sudo apt install 
 ```bash
 cmake -S . -B build && cmake --build build -j4 && ./build/rilevamento_imx500
 ```
+
+## Documentation
+
+Requires Doxygen (and Graphviz for the call graphs: `sudo apt install doxygen graphviz`).
+
+```bash
+cmake --build build --target doc    # or simply: doxygen Doxyfile
+```
+
+Output: `docs/html/index.html`.

@@ -18,7 +18,12 @@ namespace
     /// PWM period for hobby servos: 20 ms (50 Hz).
     constexpr long PERIOD_NS = 20'000'000;
 
-    /// Writes one value to a sysfs file; throws if it fails.
+    /**
+     * @brief Writes one value to a sysfs file.
+     * @param path  sysfs attribute, e.g. /sys/class/pwm/pwmchip0/pwm0/duty_cycle.
+     * @param value Value to write.
+     * @throws std::runtime_error if the file cannot be opened or written.
+     */
     void writeSysfs(const std::string &path, long value)
     {
         std::ofstream f(path);

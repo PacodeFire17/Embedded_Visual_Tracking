@@ -1,6 +1,10 @@
+/**
+ * @file imx500_network.cpp
+ * @brief Implementation of NetworkLoader (V4L2 ioctls on the IMX500 sub-device).
+ */
+
 #include "imx500_network.hpp"
 
-// Implementation for the IMX500 Network Loader
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
@@ -18,12 +22,12 @@ namespace // Anonymous namespace for internal linkage
 {
     // Private V4L2 controls of the imx500 kernel driver (same values as picamera2)
 
-    // The part of the sensor that feeds the network (full-sensor coordinates)
+    /// V4L2 control: the part of the sensor that feeds the network (full-sensor coordinates).
     constexpr std::uint32_t ROI_CTRL_ID = 0x00982900;
-    // The .rpk file to be uploaded to the sensor (the upload starts with the stream)
+    /// V4L2 control: file descriptor of the .rpk file to upload to the sensor (the upload starts with the stream).
     constexpr std::uint32_t NETWORK_FW_FD_CTRL_ID = 0x00982901;
 
-    // Returns a human-readable string describing the last error number
+    /// @return Human-readable description of the current errno.
     std::string errnoText() { return std::strerror(errno); }
 } // namespace
 

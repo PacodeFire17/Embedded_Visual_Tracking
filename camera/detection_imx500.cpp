@@ -1,6 +1,12 @@
 /**
  * @file detection_imx500.cpp
  * @brief Implementation of IMX500 AI camera detection pipeline and acquisition loop.
+ *
+ * Contains main(): loads the network on the sensor, centres the servos, opens the CSV log,
+ * starts libcamera and then, in onRequestCompleted(), turns each frame's CNN output into
+ * detections, picks the target and moves the servos (closed loop).
+ *
+ * Usage: @code ./rilevamento_imx500 [--model yolo11n|yolov8n|efficientdet|ssd|nanodet] @endcode
  */
 
 #include "detection_imx500.hpp"
@@ -27,14 +33,13 @@ using namespace libcamera;
 
 namespace
 {
-    ///
-    constexpr bool ENABLE_TIMER = false; ///< Flag to enable frame timing logs for performance monitoring.
+    constexpr bool ENABLE_TIMER = false; ///< Flag to enable or disable frame timing logs for performance monitoring.
     /// Flag indicating whether image acquisition should continue.
-    std::atomic<bool> running{true};
+    std::atomic<bool> running{true}; //used by the signal handler to stop acquisition
     /// Becomes true at the first frame carrying the CNN output: the network is running on the sensor.
     std::atomic<bool> networkReady{false};
     /// Shared smart pointer to the Camera object representing the physical IMX500 sensor.
-    std::shared_ptr<Camera> camera;
+    std::shared_ptr<Camera> camera; 
 
 
     /// CSV log of the run; created in main, written by the request callback.
@@ -51,18 +56,23 @@ namespace
     ///@{
     /// Move the servos. false = detection only, as before.
     constexpr bool ENABLE_SERVOS = true;
-    /// Start with pan only; enable tilt once pan is tuned.
+    /// Also drive the tilt axis (false = pan only, useful while tuning pan).
     constexpr bool ENABLE_TILT = true;
 
-    /// Calibration of 26/11/2026: chip, channel, min, max, centre, invert, max step.
+    /// Pan calibration of 26/11/2026 (servo_calibrate.py): chip, channel, min, max, centre, invert, max step.
     constexpr tracking::ServoConfig PAN_CFG{0, 0, 600, 2440, 1590, false, 50};
+    /// Tilt calibration of 26/11/2026, same fields as PAN_CFG.
     constexpr tracking::ServoConfig TILT_CFG{0, 1, 880, 2390, 1880, true, 50};
 
-    /// About 1 µs of servo per pixel moves the target back to the centre: kp = 0.2 corrects 20 % per result.
+    /// Pan controller: about 1 µs of servo per pixel moves the target back to the centre,
+    /// so kp = 0.3 corrects 30 % of the error per network result. Dead band 10 px.
     constexpr tracking::PConfig PAN_CTRL{0.3f, 10.0f};
+    /// Tilt controller, same meaning as PAN_CTRL.
     constexpr tracking::PConfig TILT_CTRL{0.3f, 10.0f};
 
+    /// Pan servo; null when ENABLE_SERVOS is false.
     std::unique_ptr<tracking::ServoAxis> pan;
+    /// Tilt servo; null when ENABLE_SERVOS or ENABLE_TILT is false.
     std::unique_ptr<tracking::ServoAxis> tilt;
 
     /// Target of the last network result that had one; empty = not locked.
@@ -158,8 +168,9 @@ namespace imx500
             {
                 continue; // Skip detections with low confidence
             }
-
+            
             int cls = static_cast<int>(classes[i]);
+
             if (model.labels90)
             {
                 cls = coco90To80(cls); // same class numbers for every model
@@ -256,8 +267,10 @@ namespace imx500
     /**
      * @brief Callback invoked when a camera request is completed.
      *
-     * Processes metadata to print detections and requeues the request
-     * to keep the camera streaming.
+     * Runs on libcamera's internal thread, once per frame. It reads the timestamps and the
+     * sensor KPIs, parses the detections, runs the closed loop (selectTarget -> pCorrection ->
+     * ServoAxis::moveBy) on frames that carry a network result, writes the CSV row(s) and
+     * requeues the request to keep the camera streaming.
      * @param request Pointer to the completed libcamera Request.
      */
     void onRequestCompleted(Request *request)
@@ -372,6 +385,15 @@ namespace imx500
 
 } // namespace imx500
 
+/**
+ * @brief Entry point: setup, wait for Ctrl+C, orderly shutdown.
+ *
+ * Order matters: the network is loaded before the CameraManager starts (as picamera2 does),
+ * and the servos are disabled only after camera->stop(), when no callback can run any more.
+ * @param argc Argument count.
+ * @param argv Arguments: optional `--model <name>` (see imx500::MODELS).
+ * @return 0 on normal exit, 1 on any setup error.
+ */
 int main(int argc, char **argv)
 {
     // Model choice: ./rilevamento_imx500 [--model yolo11n|yolov8n|efficientdet|ssd|nanodet]

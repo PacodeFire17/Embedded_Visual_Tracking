@@ -76,10 +76,10 @@ namespace imx500
      */
     struct Detection
     {
-        int cls;     ///< Class index of the detected object.
-        float score; ///< Confidence score of the detection (>= 0.5).
-        float x;     ///< X coordinate of the bounding box origin.
-        float y;     ///< Y coordinate of the bounding box origin.
+        int cls;     ///< Class index of the detected object (COCO-80, 0 = person).
+        float score; ///< Confidence score of the detection (>= SCORE_THRESHOLD).
+        float x;     ///< X coordinate of the bounding box top-left corner, px in the W x H frame.
+        float y;     ///< Y coordinate of the bounding box top-left corner, px in the W x H frame.
         float w;     ///< Width of the bounding box.
         float h;     ///< Height of the bounding box.
         float cx;    ///< X coordinate of the center of the bounding box.

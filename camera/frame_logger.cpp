@@ -1,3 +1,8 @@
+/**
+ * @file frame_logger.cpp
+ * @brief Implementation of FrameLogger and nowBoottimeNs().
+ */
+
 #include "frame_logger.hpp"
 
 #include <cinttypes>

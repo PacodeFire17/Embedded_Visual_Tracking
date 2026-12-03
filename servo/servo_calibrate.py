@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Interactive servo calibration via Pi 5 hardware PWM (sysfs).
+"""@package servo_calibrate
+Interactive servo calibration via Pi 5 hardware PWM (sysfs).
+
+Finds the min / max / centre pulse widths that go into tracking::ServoConfig
+(PAN_CFG and TILT_CFG in detection_imx500.cpp).
 
 Requires `dtoverlay=pwm-2chan` in /boot/firmware/config.txt.
 GPIO 12 -> channel 0, GPIO 13 -> channel 1 (verify on your system).
@@ -17,15 +21,26 @@ import termios
 import tty
 from pathlib import Path
 
-PERIOD_NS = 20_000_000          # 50 Hz
-HARD_MIN_US, HARD_MAX_US = 600, 2440   # absolute safety clamp
+## PWM period, ns (50 Hz).
+PERIOD_NS = 20_000_000
+## Absolute safety clamp, us: the keys never go below / above these.
+HARD_MIN_US, HARD_MAX_US = 600, 2440
 
 
 def write(path: Path, value) -> None:
+    """Writes @p value to the sysfs attribute @p path.
+
+    @param path  sysfs attribute, e.g. /sys/class/pwm/pwmchip0/pwm0/duty_cycle.
+    @param value Value to write (converted with str()).
+    """
     path.write_text(str(value))
 
 
 def getch() -> str:
+    """Reads a single key from the terminal without waiting for Enter (raw mode).
+
+    @return The character of the key pressed.
+    """
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
     try:
@@ -36,6 +51,10 @@ def getch() -> str:
 
 
 def main() -> None:
+    """Parses --chip/--channel, enables the PWM at 1500 us and runs the keyboard loop.
+
+    The PWM output is always disabled on exit, also after an exception.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--chip", type=int, default=0)
     ap.add_argument("--channel", type=int, default=0)

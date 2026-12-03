@@ -3,9 +3,29 @@
 #include <cstdint>
 #include <cstdio>
 
+/**
+ * @file frame_timer.hpp
+ * @brief Low-overhead timing of the per-frame processing, based on the ARMv8 generic timer.
+ *
+ * The functions read the virtual counter of the Cortex-A76 (Raspberry Pi 5) directly with
+ * inline assembly, so they compile only for AArch64. Usage:
+ * @code
+ * startFrameTimer();
+ * // ... work to measure ...
+ * endFrameTimer(8); // prints the elapsed time every 8 calls
+ * @endcode
+ */
+
 namespace imx500
 {
 
+    /**
+     * @brief Reads the current value of the ARMv8 virtual counter (CNTVCT_EL0).
+     *
+     * An ISB barrier is executed first, so that the read is not reordered before the
+     * instructions that precede it.
+     * @return Number of ticks since an arbitrary origin; see readBoardFreq() for the tick rate.
+     */
     inline std::uint64_t readBoardTicks() noexcept
     {
         // Variable to store the current hardware tick count
@@ -16,6 +36,10 @@ namespace imx500
         return ticks;
     }
 
+    /**
+     * @brief Reads the frequency of the ARMv8 system counter (CNTFRQ_EL0).
+     * @return Ticks per second (54 MHz on the Raspberry Pi 5).
+     */
     inline std::uint64_t readBoardFreq() noexcept
     {
         // Variable to store the hardware timer frequency
@@ -26,18 +50,29 @@ namespace imx500
         return freq;
     }
 
+    /// Implementation details of the frame timer, not meant to be used directly.
     namespace detail
     {
-        // Shared inline variable to store the tick count recorded when frame processing starts
+        /// Tick count recorded by startFrameTimer(), read by endFrameTimer().
         inline std::uint64_t frameStartTicks = 0;
     } // namespace detail
 
+    /**
+     * @brief Starts the measurement of one frame: stores the current tick count.
+     *
+     * Not thread-safe: start and end must be called from the same thread (the libcamera callback).
+     */
     inline void startFrameTimer() noexcept
     {
         // Record the current tick count right before frame processing begins
         detail::frameStartTicks = readBoardTicks();
     }
 
+    /**
+     * @brief Ends the measurement started by startFrameTimer() and prints it periodically.
+     * @param printEvery Print the elapsed time (µs and ms) once every @p printEvery calls;
+     *                   0 disables printing.
+     */
     inline void endFrameTimer(std::uint32_t printEvery = 8) noexcept
     {
         // Read the current tick count immediately after frame processing finishes, before any calculation or printing

@@ -1,0 +1,67 @@
+# Doxygen configuration for the visual tracking project.
+# Only the settings that differ from the defaults are listed here
+# (run `doxygen -x Doxyfile` to see them, `doxygen -g full` for the full template).
+#
+# Usage (from the project root):   doxygen Doxyfile
+# Output:                          docs/html/index.html
+
+#---------------------------------------------------------------------------
+# Project
+#---------------------------------------------------------------------------
+PROJECT_NAME           = "Visual Tracking IMX500"
+PROJECT_BRIEF          = "Raspberry Pi 5 + IMX500 AI camera: on-sensor object detection and pan/tilt servo tracking"
+OUTPUT_DIRECTORY       = docs
+OUTPUT_LANGUAGE        = English
+
+#---------------------------------------------------------------------------
+# Input
+#---------------------------------------------------------------------------
+INPUT                  = README.md camera servo
+FILE_PATTERNS          = *.hpp *.cpp *.py *.md
+RECURSIVE              = YES
+EXCLUDE                = build docs logs third_party
+USE_MDFILE_AS_MAINPAGE = README.md
+# Python docstrings are parsed for commands like @p, @package
+PYTHON_DOCSTRING       = NO
+
+#---------------------------------------------------------------------------
+# What to extract
+#---------------------------------------------------------------------------
+# Not EXTRACT_ALL: so undocumented items show up as warnings
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+# Configuration and state of detection_imx500.cpp live in an anonymous namespace
+EXTRACT_ANON_NSPACES   = YES
+# First sentence of a /** */ comment is the brief description
+JAVADOC_AUTOBRIEF      = YES
+SORT_MEMBER_DOCS       = NO
+
+#---------------------------------------------------------------------------
+# Source browsing and graphs
+#---------------------------------------------------------------------------
+SOURCE_BROWSER         = YES
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+# Graphs need Graphviz (`dot`); set HAVE_DOT = NO if it is not installed
+HAVE_DOT               = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+
+#---------------------------------------------------------------------------
+# Output formats
+#---------------------------------------------------------------------------
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+
+#---------------------------------------------------------------------------
+# Warnings
+#---------------------------------------------------------------------------
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = YES
